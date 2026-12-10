@@ -32,6 +32,7 @@ public sealed class TurningDbContext : DbContext
     public DbSet<ConversationTurn> ConversationTurns => Set<ConversationTurn>();
 
     public DbSet<SessionAuditEntry> SessionAuditEntries => Set<SessionAuditEntry>();
+    public DbSet<RoleAssignmentAuditEntry> RoleAssignmentAuditEntries => Set<RoleAssignmentAuditEntry>();
     public DbSet<ConditionAssignment> ConditionAssignments => Set<ConditionAssignment>();
     public DbSet<EmotionReading> EmotionReadings => Set<EmotionReading>();
     public DbSet<AvatarExpression> AvatarExpressions => Set<AvatarExpression>();
@@ -105,6 +106,18 @@ public sealed class TurningDbContext : DbContext
             entity.Property(e => e.MetadataJson).HasMaxLength(2000);
             entity.HasIndex(e => new { e.SessionId, e.OccurredAtUtc });
             entity.HasOne<ExperimentSession>().WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RoleAssignmentAuditEntry>(entity =>
+        {
+            entity.ToTable("RoleAssignmentAuditEntries");
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.PreviousRole).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.NewRole).IsRequired().HasMaxLength(50);
+            entity.HasIndex(e => new { e.TargetUserId, e.OccurredAtUtc });
+            // Restrict: borrar una cuenta no puede borrar la traza de quién concedió qué.
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(e => e.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<UserAccount>().WithMany().HasForeignKey(e => e.TargetUserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<ConversationTurn>(entity =>

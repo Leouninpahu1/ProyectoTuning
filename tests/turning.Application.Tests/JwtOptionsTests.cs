@@ -9,7 +9,7 @@ namespace Turning.Application.Tests;
 /// </summary>
 public class JwtOptionsTests
 {
-    private const string ValidKey = "3Qv8Zt6yR1pLmN4sK7dW0xB2cF5gH9jA8eU3iO6yT1rP";
+    private static readonly string ValidKey = new('k', 48);
 
     private static JwtOptions ValidOptions() => new()
     {

@@ -124,47 +124,39 @@ estado en memoria del proceso anterior.
 
 ### Requirement: Consulta de estado
 
-El sistema SHALL exponer `GET /api/sessions/{id}` devolviendo estado, condición,
-timestamps y contadores de la sesión, sin exponer `OwnerUserId`, `RowVersion` ni
-`IsDeleted`.
+El sistema SHALL exponer `GET /api/sessions/{id}` con estado, timestamps y contadores públicos, sin `OwnerUserId`, `RowVersion` ni `IsDeleted`. Para Participant SHALL ocultar condición e identidad del interlocutor. SHALL informar si quien consulta es Owner, Interlocutor u Observer.
 
 #### Scenario: Consulta de sesión propia
-
-- **WHEN** el propietario consulta `GET /api/sessions/{id}`
-- **THEN** la respuesta es `200 OK` con el snapshot público de la sesión
+- **WHEN** el propietario consulta su sesión
+- **THEN** recibe `200`, su participación Owner y la condición oculta
 
 #### Scenario: Sesión inexistente
+- **WHEN** el identificador no existe
+- **THEN** recibe `404`
 
-- **WHEN** se consulta un identificador que no corresponde a ninguna sesión
-- **THEN** la respuesta es `404 Not Found`
+#### Scenario: Interlocutor asignado
+- **WHEN** el interlocutor asignado consulta la sesión compartida
+- **THEN** recibe su participación Interlocutor sin permisos para cerrarla
+
+#### Scenario: Consulta investigadora
+- **WHEN** un Researcher o Administrator consulta una sesión
+- **THEN** puede observar su condición y datos experimentales
 
 ### Requirement: Aislamiento por propietario
 
-El sistema SHALL responder `404 Not Found` cuando un usuario opera sobre una
-sesión ajena, de modo indistinguible de una sesión inexistente, para no revelar
-la existencia de identificadores de terceros.
-
-Los roles `Researcher` y `Administrator` quedan exentos.
-
-La regla se concentra en `ExperimentSessionService.GetAccessibleSessionAsync` y
-cubre la consulta, la activación y el cierre.
+El sistema SHALL responder `404 Not Found` cuando un usuario sin acceso consulta una sesión ajena. El propietario y el interlocutor asignado SHALL poder consultar la conversación compartida; Researcher y Administrator SHALL poder observarla. Sólo el propietario SHALL activar o completar su sesión. La cancelación administrativa SHALL mantener su autorización independiente.
 
 #### Scenario: Consulta de sesión ajena
-
-- **WHEN** un usuario consulta la sesión de otro usuario
-- **THEN** la respuesta es `404 Not Found`
-- **AND** la respuesta es idéntica a la de un identificador inexistente
+- **WHEN** un participante sin asignación consulta la sesión de otro usuario
+- **THEN** recibe `404`, indistinguible de una sesión inexistente
 
 #### Scenario: Operación sobre sesión ajena
-
-- **WHEN** un usuario intenta activar o cerrar la sesión de otro usuario
-- **THEN** la respuesta es `404 Not Found`
-- **AND** el estado de la sesión ajena no cambia
+- **WHEN** un interlocutor o un observador intenta activar o completar una sesión de otro propietario
+- **THEN** recibe `404` y el estado no cambia
 
 #### Scenario: Rol privilegiado
-
-- **WHEN** un usuario con rol `Researcher` o `Administrator` consulta una sesión ajena
-- **THEN** la respuesta es `200 OK`
+- **WHEN** un Researcher o Administrator consulta una sesión ajena
+- **THEN** recibe `200` con participación Observer
 
 ### Requirement: Listado por participante
 

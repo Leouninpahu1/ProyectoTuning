@@ -33,6 +33,11 @@ public interface IUserAccountRepository
     Task AddAsync(UserAccount userAccount, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Añade una entrada de auditoría de cambio de rol; se guarda con el siguiente <see cref="SaveChangesAsync"/>.
+    /// </summary>
+    void AddRoleAssignmentAudit(RoleAssignmentAuditEntry entry);
+
+    /// <summary>
     /// Guarda cambios pendientes sobre usuarios.
     /// </summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -1,27 +1,27 @@
 ## Why
 
-El registro público concede el rol que el solicitante pida, incluidos
-`Researcher` y `Administrator`. Cualquiera con acceso a la API puede crearse un
-usuario privilegiado y, con él, leer las sesiones de todos los participantes y
-cancelarlas. Eso anula el aislamiento por propietario y el control por rol de
-todas las demás capacidades.
+El registro público ya no concede roles privilegiados y existe una vía autorizada
+para asignarlos: `PUT /api/auth/users/{userId}/role`, reservada a
+`Administrator` (requisito «Concesión administrativa de rol», archivado con
+`complete-experiment-workflow` y `add-admin-role-management`).
 
-La permisividad fue deliberada y está documentada en `AuthService`: hoy no existe
-otra vía de crear usuarios `Researcher` para pruebas. Cerrarla exige antes
-habilitar esa vía, por eso el cambio no se ha aplicado.
+Falta la trazabilidad. `AuthService.AssignRoleAsync` cambia el rol y no deja
+rastro: si alguien recibe `Researcher` o `Administrator` no se puede saber quién
+se lo dio ni cuándo. Un rol privilegiado da acceso a las sesiones de todos los
+participantes, así que cada concesión debe poder reconstruirse.
+
+Este cambio se reduce a esa auditoría. La parte original (cerrar el registro
+público y habilitar una vía autorizada) ya está implementada y especificada.
 
 ## What Changes
 
-- El registro público SHALL conceder únicamente el rol `Participant`. Un
-  `role` privilegiado en el cuerpo deja de tener efecto.
-- Se habilita una vía autorizada de conceder `Researcher` y `Administrator`. La
-  forma concreta se decide en `design.md` con el equipo: seed inicial de
-  administrador, endpoint restringido a `Administrator`, o comando de
-  configuración fuera de la API.
-- **BREAKING** para las pruebas y scripts que hoy crean `Researcher` por
-  registro público. Hay que migrarlos a la vía nueva antes de cerrar la actual.
-- El test `RegisterAsync_WithPrivilegedRole_ShouldGrantIt_PendienteDeRestriccion`
-  se reescribe para afirmar lo contrario y pierde el sufijo.
+- Cada cambio de rol hecho por un administrador SHALL dejar una entrada de
+  auditoría persistida con el actor, el usuario destinatario, el rol anterior,
+  el rol nuevo y el instante UTC.
+- Un intento rechazado (actor sin rol `Administrator`, rol desconocido, usuario
+  inexistente o quitarse el propio acceso) no deja entrada y no cambia el rol.
+- Asignar el rol que el usuario ya tiene no deja entrada.
+- La entrada y el cambio de rol se guardan juntos: no puede existir uno sin el otro.
 
 ## Capabilities
 
@@ -31,24 +31,12 @@ Ninguna.
 
 ### Modified Capabilities
 
-- `authentication`: el registro público deja de conceder roles privilegiados y aparece una vía autorizada de asignarlos.
+- `authentication`: la concesión administrativa de rol queda auditada.
 
 ## Impact
 
-**Código afectado:**
-
-- `src/turning.Application/Features/Auth/AuthService.cs`: validación del rol en el registro
-- `src/turning.Application/Features/Auth/RegisterRequest.cs`: `Role` deja de ser obligatorio, o desaparece
-- `tests/turning.Application.Tests`: el test que hoy documenta la escalada
-
-**Decisión pendiente de equipo.** Este cambio no debe aplicarse sin acordar la vía
-de alta de usuarios privilegiados: cerrar el registro sin habilitarla dejaría el
-proyecto sin forma de crear un `Researcher`, y bloquearía las demos.
-
-**Dependencia:** `SessionOwnershipFilter` protege las rutas anidadas de sesión,
-pero un atacante lo elude registrándose como `Researcher`, porque el filtro exime
-a los roles privilegiados. Mientras esta escalada siga abierta, ese aislamiento
-no es una garantía real.
-
-**Seguridad:** es el hueco de mayor impacto del proyecto. Mientras siga abierto,
-ninguna garantía de autorización es real.
+- `src/turning.Domain/Entities`: entidad nueva `RoleAssignmentAuditEntry`.
+- `src/turning.Infrastructure/Persistence`: tabla nueva y su migración.
+- `src/turning.Application/Features/Auth/AuthService.cs`: `AssignRoleAsync` añade la entrada antes de `SaveChangesAsync`.
+- `tests/turning.Application.Tests/RoleAssignmentTests.cs` y una prueba de Infrastructure contra LocalDB.
+- Sin cambios de contrato en la API ni en la Web.

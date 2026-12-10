@@ -24,6 +24,78 @@ public class RoleAssignmentTests
 
         (await action.Should().ThrowAsync<Turning.Application.Exceptions.ApplicationException>()).Which.Code.Should().Be("AUTH_FORBIDDEN");
         await users.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+        users.DidNotReceive().AddRoleAssignmentAudit(Arg.Any<RoleAssignmentAuditEntry>());
+    }
+
+    [Fact]
+    public async Task Administrator_ShouldAuditTheRoleChange()
+    {
+        var (users, service, admin, participant) = AdminAndParticipant();
+        RoleAssignmentAuditEntry? entry = null;
+        users.AddRoleAssignmentAudit(Arg.Do<RoleAssignmentAuditEntry>(e => entry = e));
+        var before = DateTime.UtcNow;
+
+        await service.AssignRoleAsync(admin.Id, participant.Id, UserRoles.Researcher);
+
+        entry.Should().NotBeNull();
+        entry!.ActorUserId.Should().Be(admin.Id);
+        entry.TargetUserId.Should().Be(participant.Id);
+        entry.PreviousRole.Should().Be(UserRoles.Participant);
+        entry.NewRole.Should().Be(UserRoles.Researcher);
+        entry.OccurredAtUtc.Should().BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow);
+        entry.OccurredAtUtc.Kind.Should().Be(DateTimeKind.Utc);
+        // La entrada y el rol se guardan en la misma llamada.
+        Received.InOrder(() =>
+        {
+            users.AddRoleAssignmentAudit(Arg.Any<RoleAssignmentAuditEntry>());
+            users.SaveChangesAsync(Arg.Any<CancellationToken>());
+        });
+    }
+
+    [Fact]
+    public async Task Administrator_ShouldNotAudit_WhenTheRoleDoesNotChange()
+    {
+        var (users, service, admin, participant) = AdminAndParticipant();
+
+        await service.AssignRoleAsync(admin.Id, participant.Id, " participant ");
+
+        users.DidNotReceive().AddRoleAssignmentAudit(Arg.Any<RoleAssignmentAuditEntry>());
+    }
+
+    [Theory]
+    [InlineData("platano", "AUTH_ROLE_UNKNOWN")]
+    [InlineData(UserRoles.Participant, "AUTH_ROLE_SELF_CHANGE")]
+    public async Task RejectedChanges_ShouldNotBeAudited(string role, string code)
+    {
+        var (users, service, admin, participant) = AdminAndParticipant();
+        var target = code == "AUTH_ROLE_SELF_CHANGE" ? admin.Id : participant.Id;
+
+        var action = () => service.AssignRoleAsync(admin.Id, target, role);
+
+        (await action.Should().ThrowAsync<Turning.Application.Exceptions.ApplicationException>()).Which.Code.Should().Be(code);
+        users.DidNotReceive().AddRoleAssignmentAudit(Arg.Any<RoleAssignmentAuditEntry>());
+        await users.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UnknownTarget_ShouldNotBeAudited()
+    {
+        var (users, service, admin, _) = AdminAndParticipant();
+
+        var action = () => service.AssignRoleAsync(admin.Id, Guid.NewGuid(), UserRoles.Researcher);
+
+        await action.Should().ThrowAsync<Turning.Application.Exceptions.NotFoundException>();
+        users.DidNotReceive().AddRoleAssignmentAudit(Arg.Any<RoleAssignmentAuditEntry>());
+    }
+
+    private static (IUserAccountRepository Users, AuthService Service, UserAccount Admin, UserAccount Participant) AdminAndParticipant()
+    {
+        var users = Substitute.For<IUserAccountRepository>();
+        var admin = UserAccount.Create("admin@example.com", "Admin", "hash", UserRoles.Administrator);
+        var participant = UserAccount.Create("participant@example.com", "Participant", "hash", UserRoles.Participant);
+        users.GetByIdAsync(admin.Id, Arg.Any<CancellationToken>()).Returns(admin);
+        users.GetByIdAsync(participant.Id, Arg.Any<CancellationToken>()).Returns(participant);
+        return (users, new AuthService(users, Substitute.For<IPasswordHasherService>(), Substitute.For<ITokenService>()), admin, participant);
     }
 
     [Fact]

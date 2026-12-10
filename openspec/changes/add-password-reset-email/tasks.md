@@ -33,8 +33,8 @@
 ## 4. Web: botones y páginas
 
 - [x] 4.1 Añadir `ForgotPasswordAsync` y `ResetPasswordAsync` a `AuthApiClient`, sin deserializar cuerpo en `202` y `204`. Verificar en `ApiClientTests` la ruta, el método y el cuerpo enviados, y que un `400 AUTH_RESET_TOKEN_INVALID` llega como error visible.
-- [ ] 4.2 Añadir el botón visible «¿Olvidaste tu contraseña?» en `Login.razor`, debajo de «Iniciar mi viaje», y la página anónima `ForgotPassword.razor` (`EmptyLayout`, validación de correo, botón «Enviar enlace» y confirmación genérica que pide revisar el correo no deseado). Verificar en el navegador local que la confirmación es idéntica para un correo registrado y para uno inexistente.
-- [ ] 4.3 Añadir la página anónima `ResetPassword.razor` (`?token=`, contraseña y confirmación con mínimo 8 caracteres, botón «Cambiar contraseña», éxito con enlace al login y enlace no válido con opción de pedir uno nuevo). Verificar en el navegador local los cuatro escenarios de la spec «Opciones de restablecimiento en la Web».
+- [x] 4.2 Añadir el botón visible «¿Olvidaste tu contraseña?» en `Login.razor`, debajo de «Iniciar mi viaje», y la página anónima `ForgotPassword.razor` (`EmptyLayout`, validación de correo, botón «Enviar enlace» y confirmación genérica que pide revisar el correo no deseado). Verificar en el navegador local que la confirmación es idéntica para un correo registrado y para uno inexistente.
+- [x] 4.3 Añadir la página anónima `ResetPassword.razor` (`?token=`, contraseña y confirmación con mínimo 8 caracteres, botón «Cambiar contraseña», éxito con enlace al login y enlace no válido con opción de pedir uno nuevo). Verificar en el navegador local los cuatro escenarios de la spec «Opciones de restablecimiento en la Web».
 - [x] 4.4 Añadir a `docs/QA-MANUAL-SUE.md` un caso de caja negra de restablecimiento de contraseña: pedir el enlace, abrir el correo, cambiar la contraseña, entrar con la nueva y fallar con la anterior, y reusar el enlace. Verificar que el caso cita sus requisitos y que se actualizan los conteos del encabezado.
 
 ## 5. Integración y verificación

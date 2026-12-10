@@ -21,7 +21,7 @@ Garantizar que build, tests, migración, arranque y camino feliz sean reproducib
 |---|---|---|
 | HE-01 | Colección API versionada (register→create→activate→turns→complete→survey→results) | `docs/api/collection.json` |
 | HE-02 | Smoke test script `scripts/smoke.ps1` + `scripts/db-reset.ps1` | `scripts/` |
-| HE-03 | Checklist release (build/test/migrate/seed/demo) | `docs/checklist.md` |
+| HE-03 | Checklist release (build/test/migrate/seed/demo) | `docs/5-desarrollo/checklist-release.md` |
 | HE-04 | README reproducible (comandos + SQL Server) | `README.md` actualizado |
 | HE-05 | Pruebas E2E de aislamiento (usuario A no ve sesión de B) | Test report |
 

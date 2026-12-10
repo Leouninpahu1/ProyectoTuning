@@ -14,7 +14,7 @@ Petición:
 {
   "fullName": "Participante Ejemplo",
   "email": "owner@turning.local",
-  "password": "TurningDemo2026!"
+  "password": "<contraseña-configurada>"
 }
 ```
 
@@ -582,7 +582,7 @@ Petición:
 {
   "fullName": "X",
   "email": "x@turning.local",
-  "password": "TurningDemo2026!",
+  "password": "<contraseña-configurada>",
   "role": "Administrator"
 }
 ```

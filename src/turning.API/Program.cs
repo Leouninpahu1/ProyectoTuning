@@ -100,7 +100,7 @@ using (var scope = app.Services.CreateScope())
     await TurningDbSeeder.SeedAsync(
         dbContext,
         scope.ServiceProvider.GetRequiredService<Turning.Application.Interfaces.IPasswordHasherService>(),
-        app.Environment.IsDevelopment());
+        app.Environment.IsDevelopment() ? app.Configuration["Seed:DemoPassword"] : null);
 }
 
 // En segundo plano: el primer turno no espera a que se embeba la base del filtro.

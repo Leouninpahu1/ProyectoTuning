@@ -34,8 +34,11 @@ Sólo en **Development** se crean estas cuentas:
 
 | Rol | Correo | Contraseña local |
 |---|---|---|
-| Administrator | admin@turning.local | TurningDemo2026! |
-| Researcher | researcher@turning.local | TurningDemo2026! |
+| Administrator | admin@turning.local | Valor local de `Seed__DemoPassword` |
+| Researcher | researcher@turning.local | Valor local de `Seed__DemoPassword` |
+
+Las cuentas demo se habilitan en `Development` al configurar `Seed__DemoPassword` con una contraseña local antes de iniciar la API. Cada instalación debe suministrar su propio valor.
+
 
 Los participantes se registran en la Web. El registro público siempre concede `Participant`. El administrador puede cambiar un rol desde Configuración usando el identificador que aparece en el panel del usuario; ese usuario debe iniciar sesión de nuevo.
 

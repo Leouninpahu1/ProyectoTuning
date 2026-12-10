@@ -13,25 +13,19 @@ migración a OpenSpec del 2026-09-12.
 
 ### Requirement: Registro de usuario
 
-El sistema SHALL exponer `POST /api/auth/register` de acceso anónimo, exigiendo
-nombre completo, correo, contraseña y rol, y SHALL devolver un token de sesión
-utilizable de inmediato.
+El sistema SHALL exponer `POST /api/auth/register` anónimo, exigiendo nombre, correo y contraseña. SHALL crear un Participant y devolver un JWT utilizable de inmediato; el cliente no decide privilegios.
 
 #### Scenario: Registro exitoso
-
-- **WHEN** se registra un correo que no existe, con datos válidos
-- **THEN** el usuario queda persistido
-- **AND** la respuesta incluye un token JWT y los datos del usuario
+- **WHEN** se registra un correo nuevo con datos válidos
+- **THEN** se persiste un Participant y se devuelve su JWT e identidad
 
 #### Scenario: Correo ya registrado
-
-- **WHEN** se registra un correo que ya existe
-- **THEN** la respuesta es `409 Conflict`
+- **WHEN** se registra un correo existente
+- **THEN** se devuelve `409 Conflict`
 
 #### Scenario: Datos inválidos
-
-- **WHEN** falta algún campo obligatorio o el rol viene vacío
-- **THEN** la respuesta es `400 Bad Request` indicando los roles válidos
+- **WHEN** falta nombre, correo o contraseña válida
+- **THEN** se devuelve `400 Bad Request`
 
 ### Requirement: Roles reconocidos
 
@@ -46,21 +40,6 @@ Un rol no reconocido SHALL rechazarse.
 - **WHEN** el registro indica un rol que no es `Participant`, `Researcher` ni `Administrator`
 - **THEN** la respuesta es `400 Bad Request`
 - **AND** el mensaje enumera los roles válidos
-
-### Requirement: El registro público concede el rol solicitado
-
-El sistema SHALL asignar al usuario el rol que pide en el registro, incluidos
-`Researcher` y `Administrator`.
-
-Esta permisividad es una decisión temporal y deliberada, documentada en
-`AuthService`: hoy no existe otra vía de crear usuarios privilegiados para
-pruebas. Anula cualquier control por rol mientras siga vigente y está pendiente
-de acordar con el equipo antes de restringirse.
-
-#### Scenario: Registro con rol privilegiado
-
-- **WHEN** un usuario anónimo se registra solicitando el rol `Administrator`
-- **THEN** el registro se completa y el usuario obtiene ese rol
 
 ### Requirement: Inicio de sesión
 
@@ -130,3 +109,64 @@ devolverlas en ninguna respuesta ni escribirlas en logs.
 
 - **WHEN** se consulta cualquier endpoint de autenticación
 - **THEN** la respuesta no contiene la contraseña ni su hash
+
+### Requirement: Concesión administrativa de rol
+
+El sistema SHALL permitir que un Administrator asigne un rol reconocido a un usuario existente. SHALL rechazar al solicitante sin ese rol con `403` y conservar la identidad del usuario destinatario.
+
+#### Scenario: Cambio autorizado
+- **WHEN** un administrador asigna Researcher a un usuario existente
+- **THEN** el usuario recibe ese rol para sus siguientes tokens
+
+#### Scenario: Intento desde registro público
+- **WHEN** un anónimo registra una cuenta solicitando Administrator
+- **THEN** recibe `403` sin crear la cuenta; un registro sin rol privilegiado crea Participant
+
+#### Scenario: Cambio sin privilegios
+- **WHEN** un Participant intenta conceder un rol
+- **THEN** recibe `403` y el rol destinatario no cambia
+
+### Requirement: Listado de cuentas para administración
+
+El sistema SHALL exponer `GET /api/auth/users`, solo para el rol `Administrator`, con una lista paginada de cuentas no eliminadas (identificador, nombre, correo y rol) ordenada por correo, que admite filtrar por un texto contenido en el nombre o el correo. La respuesta SHALL NOT incluir contraseñas ni hashes.
+
+#### Scenario: Administrador lista cuentas
+
+- **WHEN** un Administrator consulta el listado
+- **THEN** la respuesta es `200 OK` con la página de cuentas, su total y el rol de cada una
+- **AND** ninguna cuenta incluye contraseña ni hash
+
+#### Scenario: Búsqueda por nombre o correo
+
+- **WHEN** un Administrator consulta el listado con un texto de búsqueda
+- **THEN** solo aparecen las cuentas cuyo nombre o correo lo contienen, sin distinguir mayúsculas
+
+#### Scenario: Rol sin privilegio
+
+- **WHEN** un Participant o un Researcher consulta el listado
+- **THEN** la respuesta es `403 Forbidden`
+
+#### Scenario: Paginación inválida
+
+- **WHEN** se pide una página menor que 1 o un tamaño fuera de 1 a 50
+- **THEN** la respuesta es `400 Bad Request`
+
+### Requirement: Segmento de roles en Administración
+
+La Web SHALL mostrar en `/admin`, solo al Administrator, un segmento «Roles de usuario» con buscador, la lista de cuentas con su rol actual y, por cada una, un selector de rol y un botón para guardarlo. Tras guardar SHALL avisar que la persona debe volver a iniciar sesión.
+
+#### Scenario: Cambiar el rol desde Administración
+
+- **WHEN** el Administrator elige otro rol para una cuenta y pulsa «Guardar»
+- **THEN** el rol queda actualizado en la lista
+- **AND** la página avisa que esa persona debe volver a iniciar sesión
+
+#### Scenario: Investigador en Administración
+
+- **WHEN** un Researcher abre `/admin`
+- **THEN** ve las estadísticas pero no el segmento de roles
+
+#### Scenario: Quitarse el propio rol de administrador
+
+- **WHEN** el Administrator intenta cambiar su propia cuenta a otro rol
+- **THEN** la página muestra el rechazo de la API y su rol no cambia

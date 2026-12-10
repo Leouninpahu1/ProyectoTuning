@@ -135,7 +135,10 @@ public sealed class AuthService : IAuthService
             ?? throw new NotFoundException("UserAccount", userId.ToString());
         if (actorId == userId && UserRoles.Normalize(role) != UserRoles.Administrator)
             throw new TurningApplicationException("No puedes quitar tu propio acceso de administrador.", "AUTH_ROLE_SELF_CHANGE");
+        var previousRole = user.Role;
         user.AssignRole(role);
+        if (user.Role != previousRole)
+            _userAccountRepository.AddRoleAssignmentAudit(RoleAssignmentAuditEntry.Create(actorId, userId, previousRole, user.Role));
         await _userAccountRepository.SaveChangesAsync(ct);
         return new AuthenticatedUser { Id = user.Id, Email = user.Email, FullName = user.FullName, Role = user.Role };
     }

@@ -21,7 +21,7 @@ La ubicación de cada documento se verificó contra el repositorio el 17 de novi
 | `QA-MANUAL-SUE.md` | `docs/` (raíz) | Pauta 5 o 4 | Pauta 5 | ( ) |
 | `QA-RAPIDO-SUE.md` | `docs/` (raíz) | No aparece en la Guía | Pauta 5 | ( ) |
 | `surveys-admin.md` | `docs/` (raíz) | Pauta 3 o guía de uso | Pauta 3 | ( ) |
-| `DESARROLLO_GUIADO_POR_ESPECIFICACIONES_E_IA.md` | Raíz del repositorio | Pauta 5 | Pauta 5 | ( ) |
+| `spec-driven.md` | `docs/5-desarrollo/` | Pauta 5 | Pauta 5 | (✓) |
 | `configuracion-secretos.md` | `docs/` (raíz) | No aparece en la Guía | Ya resuelto: enlazado desde la pauta 4, sin moverlo | ✓ |
 | `DECISIONS.md` | Raíz del repositorio | No aparece en la Guía | Por confirmar con ingeniería; si va a la pauta 5, se enlaza sin moverlo | ( ) |
 | `PLAN-MVP-TURNING-2026-REFINADO.md` | `docs/` (raíz) | Histórico | Histórico: no se borra, no entra en pautas | ( ) |
@@ -36,7 +36,7 @@ La ubicación de cada documento se verificó contra el repositorio el 17 de novi
 - **`QA-MANUAL-SUE.md` → pauta 5.** La Guía deja dos opciones (5 o 4). Este borrador recomienda 5 porque es el plan de pruebas que acompaña a las entregas, junto con `checklist.md`. Si el equipo prefiere verlo como operación, la alternativa es la pauta 4 junto a `deploy.md`: es la única fila con doble opción razonable y vale la pena discutirla. Como lo referencian `QA-RAPIDO-SUE.md` y un cambio de `openspec/`, lo más seguro es enlazarlo desde su pauta sin moverlo.
 - **`QA-RAPIDO-SUE.md` → pauta 5.** No aparece en la propuesta de la Guía. Es la lista de verificación rápida de pruebas (unos 60 minutos, 10 casos vitales) que complementa a `QA-MANUAL-SUE.md`, el plan completo de unas 5 horas; por eso va en la misma pauta que él.
 - **`surveys-admin.md` → pauta 3 (Flujo E2E).** La Guía deja «pauta 3 o una guía de uso». Este borrador recomienda 3 porque explica cómo consultar las encuestas, y la pauta 3 cubre las funciones de la API «desde el registro hasta los resultados». Si se decide que es material para el investigador más que del sistema, la alternativa es dejarlo como guía de uso fuera de las pautas.
-- **`DESARROLLO_GUIADO_POR_ESPECIFICACIONES_E_IA.md` → pauta 5.** La Guía lo propone: describe la metodología de trabajo del proyecto, tema de la pauta 5.
+- **`docs/5-desarrollo/spec-driven.md`.** Describe la metodología de trabajo del proyecto en la pauta 5.
 - **`DECISIONS.md` → por confirmar con ingeniería.** No aparece en la Guía. Es un registro vivo de decisiones confirmadas (se agrega sin borrar; hoy está vacío) y parece hacer parte del flujo de trabajo de los agentes, así que conviene confirmar si es documentación de la pauta 5 o un archivo de apoyo que se queda en la raíz. En cualquier caso no se mueve: `scripts/handoff.ps1` y el skill `codex-claude-handoff` lo usan con su ruta actual.
 - **Planes del semestre y póster → históricos.** La Guía lo propone: «no se borran, pero tampoco entran en las pautas». Pendiente de discutir si se agrupan (por ejemplo, en una carpeta de históricos dentro de `docs/`) o se quedan donde están, anotados en el índice general.
 

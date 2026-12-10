@@ -1,5 +1,7 @@
 # C4 Baseline To Clean Architecture Mapping
 
+> Referencia histórica del diseño inicial. El modelo C4 actualizado contra el código está en [docs/2-arquitectura/c4/](../../../docs/2-arquitectura/c4/), con su fuente editable de Structurizr en `workspace.dsl`. Las propuestas de este documento no describen necesariamente lo que está implementado.
+
 ## Source Summary
 
 Este documento traduce el PDF `DiagramasC4 (1).pdf` a una base operable dentro de este repositorio.

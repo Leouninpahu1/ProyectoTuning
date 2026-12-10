@@ -7,38 +7,36 @@ namespace Turning.Infrastructure.Persistence;
 /// <summary>Inicializa la encuesta y, sólo en Development, cuentas locales utilizables.</summary>
 public static class TurningDbSeeder
 {
-    public const string DemoPassword = "TurningDemo2026!";
-
     public static async Task SeedAsync(
         TurningDbContext db,
         IPasswordHasherService passwordHasher,
-        bool includeDemoAccounts,
+        string? demoPassword,
         CancellationToken ct = default)
     {
         await SurveyDefinitionSeeder.EnsureDefaultAsync(db, ct);
-        if (!includeDemoAccounts) return;
+        if (string.IsNullOrWhiteSpace(demoPassword)) return;
 
-        await EnsureDemoUserAsync(db, passwordHasher, "admin@turning.local", "Administrador Demo", "Administrator", ct);
-        await EnsureDemoUserAsync(db, passwordHasher, "researcher@turning.local", "Investigador Demo", "Researcher", ct);
+        await EnsureDemoUserAsync(db, passwordHasher, "admin@turning.local", "Administrador Demo", "Administrator", demoPassword, ct);
+        await EnsureDemoUserAsync(db, passwordHasher, "researcher@turning.local", "Investigador Demo", "Researcher", demoPassword, ct);
         await db.SaveChangesAsync(ct);
     }
 
     private static async Task EnsureDemoUserAsync(
         TurningDbContext db, IPasswordHasherService passwordHasher,
-        string email, string name, string role, CancellationToken ct)
+        string email, string name, string role, string demoPassword, CancellationToken ct)
     {
         var normalizedEmail = UserAccount.NormalizeEmail(email);
         var user = await db.UserAccounts.SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, ct);
         if (user is null)
         {
             user = UserAccount.Create(email, name, "pending", role);
-            user.UpdatePasswordHash(passwordHasher.HashPassword(user, DemoPassword));
+            user.UpdatePasswordHash(passwordHasher.HashPassword(user, demoPassword));
             db.UserAccounts.Add(user);
         }
-        else if (user.PasswordHash.StartsWith("$2a$11$seed.hash.placeholder.", StringComparison.Ordinal))
+        else if (!passwordHasher.VerifyPassword(user, demoPassword))
         {
-            // Repara únicamente los hashes ficticios del seed antiguo; conserva cuentas reales.
-            user.UpdatePasswordHash(passwordHasher.HashPassword(user, DemoPassword));
+            // Las cuentas demo reservadas usan la contraseña configurada para este entorno.
+            user.UpdatePasswordHash(passwordHasher.HashPassword(user, demoPassword));
         }
     }
 }

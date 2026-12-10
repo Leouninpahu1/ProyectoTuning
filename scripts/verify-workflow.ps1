@@ -71,7 +71,10 @@ function Complete-Survey($Session, [string]$Token, [string]$Guess, [string]$Rese
 }
 
 $taskSuffix=[Guid]::NewGuid().ToString('N').Substring(0,8)
-$taskPassword='TurningDemo2026!'
+$taskPassword = $env:Seed__DemoPassword
+if ([string]::IsNullOrWhiteSpace($taskPassword)) {
+    throw 'Configure Seed__DemoPassword con la contraseña de las cuentas demo del entorno.'
+}
 $null=Invoke-Api POST '/api/auth/register' @{fullName='Participante Verificación';email="e2e-owner-$taskSuffix@turning.local";password=$taskPassword;role='Administrator'} -Expected 403
 $taskOwner=Invoke-Api POST '/api/auth/register' @{fullName='Participante Verificación';email="e2e-owner-$taskSuffix@turning.local";password=$taskPassword}
 $taskPartner=Invoke-Api POST '/api/auth/register' @{fullName='Interlocutor Verificación';email="e2e-partner-$taskSuffix@turning.local";password=$taskPassword}

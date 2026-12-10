@@ -1,23 +1,19 @@
-## 1. Acordar la vía de alta privilegiada
+> Reducido el 2026-11-17 a la auditoría de concesiones. El cierre del registro
+> público y la vía autorizada ya se entregaron con `complete-experiment-workflow`
+> y `add-admin-role-management`.
 
-- [ ] 1.1 Llevar al equipo las tres opciones: seed inicial de administrador, endpoint restringido a `Administrator`, o comando de configuración fuera de la API
-- [ ] 1.2 Registrar la decisión en `design.md` antes de tocar código
+## 1. Modelo y persistencia
 
-## 2. Habilitar la vía nueva
+- [x] 1.1 Crear la entidad `RoleAssignmentAuditEntry` (actor, usuario destinatario, rol anterior, rol nuevo, instante UTC) y su configuración en `TurningDbContext`. Verificar que la solución compila.
+- [x] 1.2 Generar la migración `AddRoleAssignmentAudit` (en el contenedor `mcr.microsoft.com/dotnet/sdk:10.0` si `dotnet-ef` no está instalado). Verificar que `has-pending-model-changes` no reporta cambios.
 
-- [ ] 2.1 Implementar el mecanismo acordado
-- [ ] 2.2 Dejar registro auditable de cada concesión de rol privilegiado
-- [ ] 2.3 Prueba: un actor no autorizado no puede conceder roles
+## 2. Servicio
 
-## 3. Cerrar el registro público
+- [x] 2.1 En `AuthService.AssignRoleAsync`, añadir la entrada antes de `SaveChangesAsync` solo cuando el rol cambia, con el instante UTC (como `SessionAuditEntry`). Verificar que el cambio y la entrada se guardan en la misma llamada.
+- [x] 2.2 Pruebas en `RoleAssignmentTests`: cambio auditado con sus cinco campos; actor sin rol, rol desconocido, usuario inexistente y quitarse el propio acceso sin entrada; asignar el mismo rol sin entrada.
+- [x] 2.3 Prueba de Infrastructure contra LocalDB: tras un cambio de rol, la entrada existe y coincide con el usuario guardado. Ejecutada contra SQL Server 2022 en Docker (LocalDB no existe en Linux).
 
-- [ ] 3.1 Forzar `Participant` en `AuthService.RegisterAsync`
-- [ ] 3.2 Ajustar `RegisterRequest` y el contrato en Swagger
-- [ ] 3.3 Reescribir `RegisterAsync_WithPrivilegedRole_ShouldGrantIt_PendienteDeRestriccion` para afirmar que el rol concedido es `Participant`
-- [ ] 3.4 Prueba: registrarse pidiendo `Administrator` produce un `Participant`
+## 3. Cierre
 
-## 4. Migración
-
-- [ ] 4.1 Migrar scripts, seeds y colecciones de prueba que hoy crean `Researcher` por registro público
-- [ ] 4.2 `dotnet test` verde
-- [ ] 4.3 Avisar al equipo del cambio de contrato
+- [x] 3.1 Ejecutar las suites en el contenedor Linux (salvo las que requieren LocalDB) y `openspec validate restrict-role-assignment --strict`. Verificar que pasan.
+- [ ] 3.2 Aplicar la migración en Azure al desplegar y verificar con un cambio de rol de prueba que aparece la entrada.

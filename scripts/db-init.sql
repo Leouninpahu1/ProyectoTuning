@@ -18,7 +18,7 @@
 --   --startup-project src\turning.API  (ver scripts/db-reset.ps1).
 --
 -- Migraciones incluidas: InitialSqlServer, SyncPendingChanges,
--- AddTextEmotionAnalysisFields, AddSessionInterlocutor.
+-- AddTextEmotionAnalysisFields, AddSessionInterlocutor, AddRoleAssignmentAudit.
 -- Para regenerarlo cuando haya migraciones nuevas:
 --   dotnet ef migrations script --idempotent -p src/turning.Infrastructure
 --   -s src/turning.API -o scripts/db-init.sql  (y volver a poner este encabezado)
@@ -575,3 +575,34 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261117223849_AddRoleAssignmentAudit'
+)
+BEGIN
+    CREATE TABLE [RoleAssignmentAuditEntries] (
+        [Id] uniqueidentifier NOT NULL,
+        [ActorUserId] uniqueidentifier NOT NULL,
+        [TargetUserId] uniqueidentifier NOT NULL,
+        [PreviousRole] nvarchar(50) NOT NULL,
+        [NewRole] nvarchar(50) NOT NULL,
+        [OccurredAtUtc] datetime2 NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        [UpdatedAt] datetime2 NULL,
+        [IsDeleted] bit NOT NULL,
+        CONSTRAINT [PK_RoleAssignmentAuditEntries] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_RoleAssignmentAuditEntries_UserAccounts_ActorUserId] FOREIGN KEY ([ActorUserId]) REFERENCES [UserAccounts] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_RoleAssignmentAuditEntries_UserAccounts_TargetUserId] FOREIGN KEY ([TargetUserId]) REFERENCES [UserAccounts] ([Id]) ON DELETE NO ACTION
+    );
+
+    CREATE INDEX [IX_RoleAssignmentAuditEntries_ActorUserId]
+        ON [RoleAssignmentAuditEntries] ([ActorUserId]);
+    CREATE INDEX [IX_RoleAssignmentAuditEntries_TargetUserId_OccurredAtUtc]
+        ON [RoleAssignmentAuditEntries] ([TargetUserId], [OccurredAtUtc]);
+
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261117223849_AddRoleAssignmentAudit', N'10.0.0');
+END;
+COMMIT;
+GO

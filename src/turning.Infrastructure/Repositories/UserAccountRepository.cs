@@ -39,6 +39,10 @@ public sealed class UserAccountRepository : IUserAccountRepository
     }
 
     /// <inheritdoc />
+    public void AddRoleAssignmentAudit(RoleAssignmentAuditEntry entry) =>
+        _dbContext.RoleAssignmentAuditEntries.Add(entry);
+
+    /// <inheritdoc />
     public Task<bool> ExistsByEmailAsync(string email, CancellationToken cancellationToken = default)
     {
         var normalizedEmail = UserAccount.NormalizeEmail(email);
